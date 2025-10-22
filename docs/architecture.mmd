@@ -1,0 +1,35 @@
+```mermaid
+flowchart LR
+  subgraph Clients
+    user_frontend[User Frontend]
+    api_gateway[API Gateway]
+    user_frontend -->|REST| api_gateway
+  end
+
+  subgraph "Scalability"
+    lb[Load Balancer]
+    replicas[Order Service Pods\n(Auto Scaling)]
+    lb --> replicas
+  end
+
+  subgraph "Order Service"
+    api_layer[Web Adapter\n(Express Routes)]
+    application_layer[Application Layer\n(Use Cases)]
+    domain_layer[Domain Layer\n(Order Aggregate)]
+    infrastructure_layer[Infrastructure Ports\n(Repositories & Message Bus)]
+    api_layer --> application_layer --> domain_layer
+    application_layer --> infrastructure_layer
+  end
+
+  subgraph "Data Layer"
+    mongo[MongoDB\nReplica Set]
+    rabbitmq[RabbitMQ\nBroker]
+  end
+
+  api_gateway --> lb
+  replicas --> api_layer
+  infrastructure_layer -->|CRUD| mongo
+  infrastructure_layer -->|Publish Events| rabbitmq
+  rabbitmq --> notification[Notification Service]
+  rabbitmq --> payment[Payment Service]
+```

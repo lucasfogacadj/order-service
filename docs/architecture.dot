@@ -1,0 +1,49 @@
+digraph OrderServiceArchitecture {
+  rankdir=LR;
+  node [shape=rectangle, style=rounded, fontsize=10];
+
+  subgraph cluster_clients {
+    label="Clients";
+    api_gateway [label="API Gateway"];
+    user_frontend [label="User Frontend"];
+    user_frontend -> api_gateway [label="REST"];
+  }
+
+  subgraph cluster_service {
+    label="Order Service";
+    color="#3b82f6";
+    api_layer [label="Web Adapter\n(Express Routes)"];
+    application_layer [label="Application Layer\n(Use Cases)"];
+    domain_layer [label="Domain Layer\n(Order Aggregate)"];
+    infrastructure_layer [label="Infrastructure Ports\n(Repositories & Message Bus)"];
+
+    api_layer -> application_layer -> domain_layer;
+    application_layer -> infrastructure_layer;
+  }
+
+  subgraph cluster_data {
+    label="Data Layer";
+    color="#10b981";
+    mongo [label="MongoDB\nReplica Set"];
+    rabbitmq [label="RabbitMQ\nBroker"];
+  }
+
+  subgraph cluster_scaling {
+    label="Scalability";
+    color="#f97316";
+    lb [label="Load Balancer"];
+    replicas [label="Order Service Pods\n(Auto Scaling)"];
+    lb -> replicas;
+  }
+
+  api_gateway -> lb -> api_layer;
+  infrastructure_layer -> mongo [label="CRUD", color="#0f766e"];
+  infrastructure_layer -> rabbitmq [label="Publish Events", color="#0f766e"];
+
+  rabbitmq -> notification [label="Notify"];
+  notification [label="Notification Service"];
+  rabbitmq -> payment [label="Notify"];
+  payment [label="Payment Service"];
+
+  {rank=same; mongo; rabbitmq;}
+}
